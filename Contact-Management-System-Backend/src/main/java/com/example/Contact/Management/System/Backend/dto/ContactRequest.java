@@ -11,8 +11,8 @@ public record ContactRequest(
         @NotBlank @Size(max = 100) String firstName,
         @NotBlank @Size(max = 100) String lastName,
         @Size(max = 100) String title,
-        @NotNull @Valid List<EmailRequest> emails,
-        @NotNull @Valid List<PhoneRequest> phones
+        List<@NotNull @Valid EmailRequest> emails,
+        List<@NotNull @Valid PhoneRequest> phones
 ) {
 
     public ContactRequest {
