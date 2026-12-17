@@ -5,6 +5,7 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import org.junit.jupiter.api.Test;
 
+import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -46,5 +47,19 @@ class ContactRequestTest {
                 List.of(new PhoneRequest("abc", ContactLabel.HOME)));
 
         assertEquals(2, validator.validate(request).size());
+    }
+
+    @Test
+    void nullEmailElementIsRejected() {
+        var request = new ContactRequest("John", "Smith", null, Collections.singletonList(null), null);
+
+        assertEquals(1, validator.validate(request).size());
+    }
+
+    @Test
+    void nullPhoneElementIsRejected() {
+        var request = new ContactRequest("John", "Smith", null, null, Collections.singletonList(null));
+
+        assertEquals(1, validator.validate(request).size());
     }
 }
