@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as authApi from '../api/auth'
-import { setUnauthorizedHandler, tokenStorage } from '../api/client'
+import { TOKEN_KEY, setUnauthorizedHandler, tokenStorage } from '../api/client'
 import { AuthContext } from './AuthContext'
 
 export function AuthProvider({ children }) {
@@ -14,14 +14,9 @@ export function AuthProvider({ children }) {
     setUser(null)
   }, [])
 
-  useEffect(() => {
-    setUnauthorizedHandler(clearSession)
-  }, [clearSession])
-
-  useEffect(() => {
-    if (!tokenStorage.get()) {
-      return
-    }
+  // Loads the user that owns the stored token. A result is ignored if the session
+  // changed (login, logout, another tab) while the request was in flight.
+  const loadSession = useCallback(() => {
     const generation = sessionGeneration.current
     const isCurrent = () => sessionGeneration.current === generation
 
@@ -37,6 +32,38 @@ export function AuthProvider({ children }) {
         if (isCurrent()) setLoading(false)
       })
   }, [clearSession])
+
+  useEffect(() => {
+    setUnauthorizedHandler(clearSession)
+  }, [clearSession])
+
+  useEffect(() => {
+    if (tokenStorage.get()) {
+      loadSession()
+    }
+  }, [loadSession])
+
+  // The token lives in localStorage, which all tabs share. When another tab logs in,
+  // logs out or switches account, this tab follows so it never shows one account
+  // while sending requests as another.
+  useEffect(() => {
+    function handleStorage(event) {
+      if (event.key !== null && event.key !== TOKEN_KEY) {
+        return
+      }
+      sessionGeneration.current += 1
+      if (!tokenStorage.get()) {
+        setUser(null)
+        setLoading(false)
+        return
+      }
+      setLoading(true)
+      loadSession()
+    }
+
+    window.addEventListener('storage', handleStorage)
+    return () => window.removeEventListener('storage', handleStorage)
+  }, [loadSession])
 
   const applySession = useCallback((response) => {
     sessionGeneration.current += 1
